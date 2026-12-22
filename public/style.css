@@ -527,3 +527,6 @@ textarea {
     display: none;
   }
 }
+
+#demo-notice { background:#e3f5ed;color:#075b45;padding:10px 3%;font-size:13px }
+@media print{#demo-notice{display:none}}

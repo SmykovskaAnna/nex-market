@@ -27,7 +27,8 @@ const tabs = {
   reports: ["Отчёты", "chart-column"],
   settings: ["Данные", "database"],
 };
-const key = "nex-market-v1";
+const pagesDemo = location.hostname.endsWith(".github.io");
+const key = pagesDemo ? "nex-demo-v1" : "nex-market-v1";
 let db,
   tab = "products",
   pid = "",
@@ -39,7 +40,7 @@ let db,
   dir = 1,
   rows,
   cols,
-  shared = location.protocol !== "file:",
+  shared = !pagesDemo && location.protocol !== "file:",
   editable = true,
   rev = 0;
 const get = (t, id) => db[t].find((x) => x.id === id);
@@ -722,3 +723,5 @@ window.onafterprint = () => {
     grid();
   }
 };
+
+if(pagesDemo) document.querySelector("#demo-notice").hidden=false;
