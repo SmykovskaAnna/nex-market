@@ -17,11 +17,19 @@ const {
   DATA_DIR = "./storage",
   PORT = 3000,
 } = process.env;
+// Only GitHub's private forwarded port authenticates the Codespace owner.
+const personal =
+  process.env.NEX_PRIVATE_CODESPACE === "yes" &&
+  process.env.CODESPACES === "true" &&
+  process.env.BIND_HOST === "127.0.0.1" &&
+  /^[a-z0-9-]+$/.test(process.env.CODESPACE_NAME || "") &&
+  BASE_URL === "https://" + process.env.CODESPACE_NAME + "-3000.app.github.dev";
 if (
-  !CLIENT_ID ||
-  !CLIENT_SECRET ||
-  !/^https:\/\/[^/]+$/.test(BASE_URL) ||
-  !EDITORS
+  !personal &&
+  (!CLIENT_ID ||
+    !CLIENT_SECRET ||
+    !/^https:\/\/[^/]+$/.test(BASE_URL) ||
+    !EDITORS)
 )
   throw Error("Configure HTTPS BASE_URL, CLIENT_ID, CLIENT_SECRET and EDITORS");
 const members = (list) =>
@@ -31,7 +39,7 @@ const members = (list) =>
     .filter((i) => /^\d+$/.test(i));
 const editors = members(EDITORS),
   viewers = members(VIEWERS);
-if (!editors.length) throw Error("Use numeric GitHub IDs");
+if (!personal && !editors.length) throw Error("Use numeric GitHub IDs");
 mkdirSync(DATA_DIR, { recursive: true });
 const file = DATA_DIR + "/market.json";
 let current = existsSync(file)
@@ -91,7 +99,11 @@ http
       const { pathname: path, searchParams } = new URL(req.url, BASE_URL);
       if (path === "/health") return send(200, "ok");
       const sid = req.headers.cookie?.match(/(?:^|; )__Host-nex=([\w-]+)/)?.[1];
-      const session = sessions.get(sid);
+      if (personal && ["/login", "/logout", "/callback"].includes(path))
+        return send(404);
+      const session = personal
+        ? { editable: true, until: Infinity }
+        : sessions.get(sid);
       if (path === "/logout") {
         sessions.delete(sid);
         cookie("", 0);
@@ -164,7 +176,11 @@ http
         if (req.method === "GET")
           return send(
             200,
-            JSON.stringify({ ...current, editable: session.editable }),
+            JSON.stringify({
+              ...current,
+              personal,
+              editable: session.editable,
+            }),
             "application/json",
           );
         if (

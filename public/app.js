@@ -1,3 +1,4 @@
+let personal = false;
 let printing = false,
   previousPage;
 const $ = (s) => document.querySelector(s),
@@ -69,25 +70,31 @@ function render() {
   $("aside").innerHTML =
     `<div class="logo">${ico("layers")}Nex${btn("", "close", "x", "mobile bare spacer")}</div>
 <nav><small>Справочники</small>${nav("products makers suppliers")}<small>Коммерция</small>${nav("offers quotes reports")}</nav>
-<footer><nav>${nav("settings")}</nav><br><b>${db.demo ? "Демо-данные" : "Рабочая база"}</b><small>${shared ? (editable ? "Общая база · редактор" : "Общая база · просмотр") : "Хранятся в этом браузере"}</small></footer>`;
+<footer><nav>${nav("settings")}</nav><br><b>${db.demo ? "Демо-данные" : "Рабочая база"}</b><small>${personal ? "Личная база · GitHub" : shared ? (editable ? "Общая база · редактор" : "Общая база · просмотр") : "Хранятся в этом браузере"}</small></footer>`;
   $("header").innerHTML =
     btn("", "menu", "menu", "bare mobile") +
     '<span class="crumb">Рабочее пространство</span>' +
     ico("chevron-right") +
     esc(tabs[tab][0]) +
     '<span class="spacer">🇪🇺 &nbsp; Рынок ЕС &nbsp; · &nbsp; EUR</span>' +
-    (shared ? '<a href="/logout">Выйти</a>' : "");
+    (shared && !personal ? '<a href="/logout">Выйти</a>' : "");
   const add = product ? "offers" : tab;
   section.innerHTML = `<div class="row"><div class="heading">${product ? btn("К товарам", "tab:products", "arrow-left", "bare") : ""}<h1>${esc(title)}</h1></div><div class="spacer"></div>
 ${tab === "settings" ? "" : btn("Экспорт", "csv", "download")}${tab === "reports" ? btn("Печать", "print", "printer") : editable && tabs[add][2] ? btn("Добавить " + tabs[add][2], "edit:" + add, "plus", "primary") : ""}</div>`;
   if (tab === "settings") {
     section.innerHTML +=
       '<div class="panel padded"><h3>' +
-      (shared ? "Общая база" : "Локальная база") +
+      (personal
+        ? "Личная база GitHub Codespaces"
+        : shared
+          ? "Общая база"
+          : "Локальная база") +
       "</h3><p>" +
-      (shared
-        ? "Изменения доступны коллегам после обновления страницы."
-        : "Изменения сохраняются только в текущем браузере. Для переноса используйте копию JSON.") +
+      (personal
+        ? "При удалении среды записи исчезнут. Скачивайте копии и оставляйте порт 3000 приватным."
+        : shared
+          ? "Изменения доступны коллегам после обновления страницы."
+          : "Изменения сохраняются только в текущем браузере. Для переноса используйте копию JSON.") +
       "</p><p>" +
       (db.demo
         ? "Пример содержит вымышленные компании, цены и контакты. Перед началом работы создайте пустую базу."
@@ -689,6 +696,7 @@ async function init() {
     const res = await fetch("/api/data");
     if (!res.ok) throw Error();
     const result = await res.json();
+    personal = result.personal;
     db = result.data;
     rev = result.rev;
     editable = result.editable;
